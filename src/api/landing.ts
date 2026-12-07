@@ -108,7 +108,7 @@ export const LANDING_PAGES: LandingPage[] = [
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function structured(p: LandingPage, origin: string): string {
+export function landingStructuredData(p: LandingPage, origin: string): string {
   return JSON.stringify({
     '@context': 'https://schema.org',
     '@graph': [
@@ -145,7 +145,7 @@ export function landingHtml(p: LandingPage, nonce: string, origin: string): stri
 <link rel="icon" type="image/png" href="/app/icon-192.png">
 <link rel="apple-touch-icon" href="/app/icon-180.png">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<script type="application/ld+json" nonce="${nonce}">${structured(p, origin)}</script>
+<script type="application/ld+json" nonce="${nonce}">${landingStructuredData(p, origin)}</script>
 <style nonce="${nonce}">
 ${fontFaceCss()}
 :root{--ink:#0A1B33;--teal:#19C6B4;--teal-deep:#0B8A7E;--teal-mist:#E3F8F5;--paper:#F5F8FB;--muted:#5E6E86;--line:#DCE4EE;
