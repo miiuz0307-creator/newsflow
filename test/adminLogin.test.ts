@@ -152,7 +152,9 @@ describe('admin sign-in, second step', { skip: !available && 'local test Postgre
       assert.equal(r.status, 200, p.slug);
       assert.match(r.headers.get('content-security-policy') ?? '', /script-src 'nonce-/);
       assert.ok(r.text.includes(`<link rel="canonical" href="http://127.0.0.1:`) && r.text.includes(`/${p.slug}">`), 'canonical');
-      assert.ok(r.text.includes(`<h1>${p.h1}</h1>`));
+      assert.ok(r.text.includes(`<h1 id="hero-title">${p.h1}</h1>`), 'its own title');
+      assert.ok(r.text.includes('id="fan"') && r.text.includes('id="pricing"'), 'the full site: the live demo and the prices are there too');
+      assert.ok(!r.text.includes(`<li><a href="/${p.slug}">`), 'no link to itself');
       assert.ok(map.includes(`/${p.slug}</loc>`), `${p.slug} in the sitemap`);
       assert.ok(home.includes(`href="/${p.slug}"`), `${p.slug} linked from home`);
       assert.ok(p.title.length <= 70 && p.description.length <= 170, `${p.slug}: title/description length`);

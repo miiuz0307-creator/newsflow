@@ -17,7 +17,7 @@ import { appManifest, appServiceWorker, installHtml } from '../installPage.js';
 import { adminIcon } from '../adminIcon.js';
 import { fontFaceCss } from '../fonts.js';
 import { publicOrigin, siteHtml } from '../site.js';
-import { LANDING_PAGES, landingHtml } from '../landing.js';
+import { LANDING_PAGES } from '../landing.js';
 import { LEGAL_SLUGS, legalHtml } from '../legal.js';
 
 interface DistRow {
@@ -434,7 +434,7 @@ export function pushModule(opts: { onRoutesChanged?: () => void } = {}) {
           'referrer-policy': 'no-referrer',
           'cache-control': 'public, max-age=600',
         });
-        res.end(landingHtml(page, nonce, publicOrigin(req.headers.host)));
+        res.end(siteHtml(nonce, publicOrigin(req.headers.host), undefined, page));
         return undefined;
       });
     }
