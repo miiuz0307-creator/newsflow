@@ -5,7 +5,7 @@
  */
 import { fontFaceCss } from './fonts.js';
 import { installPromptCss, installPromptHtml, installPromptJs } from './installPrompt.js';
-import { LANDING_PAGES } from './landing.js';
+import { LANDING_PAGES, landingStructuredData, type LandingPage } from './landing.js';
 import { NOT_AFFILIATED, legalLinksHtml } from './legal.js';
 
 /** Where the site lives (PUBLIC_ORIGIN, e.g. https://push.co.il, once a domain is connected). */
@@ -20,6 +20,8 @@ const CLIENTS: { name: string; logo?: string }[] = [
   { name: 'עדכונים בזמן אמת', logo: '/img/clients/realtime-updates.png' },
   { name: 'המבזקיסט', logo: '/img/clients/hamivzakist.png' },
 ];
+
+const escHtml = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const TITLE = 'Groupush (גרופוש) — מערכת שליחה אוטומטית לכל קבוצות הוואטסאפ והטלגרם';
 const DESCRIPTION = 'כותבים הודעה אחת בקבוצת שליטה, ו‑Groupush מפיצה אותה לכל קבוצות הוואטסאפ וערוצי הטלגרם שלכם, עם עריכה, מחיקה ותזמון מסונכרנים. מתחילים בחינם.';
@@ -39,23 +41,32 @@ function structuredData(origin: string): string {
   });
 }
 
-export function siteHtml(nonce: string, origin = publicOrigin(), googleVerification = process.env.GOOGLE_SITE_VERIFICATION): string {
+/**
+ * The home page. With a topic (the pages made for searches, see landing.ts), the same page and
+ * look, but with that topic's title, opening, sections and questions: whoever comes from a
+ * search lands on the full site.
+ */
+export function siteHtml(nonce: string, origin = publicOrigin(), googleVerification = process.env.GOOGLE_SITE_VERIFICATION, topic?: LandingPage): string {
   const gv = googleVerification && /^[A-Za-z0-9_-]{10,100}$/.test(googleVerification) ? googleVerification : '';
+  const t = topic;
+  const title = t ? escHtml(t.title) : TITLE;
+  const description = t ? escHtml(t.description) : DESCRIPTION;
+  const url = t ? `${origin}/${t.slug}` : `${origin}/`;
   return `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${TITLE}</title>
-<meta name="description" content="${DESCRIPTION}">
-<link rel="canonical" href="${origin}/">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${url}">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <meta property="og:site_name" content="Groupush">
-<meta property="og:title" content="${TITLE}">
-<meta property="og:description" content="${DESCRIPTION}">
-<meta property="og:url" content="${origin}/">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${url}">
 <meta property="og:image" content="${origin}/app/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0A1B33">
@@ -66,7 +77,7 @@ export function siteHtml(nonce: string, origin = publicOrigin(), googleVerificat
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Groupush">
 ${gv ? `<meta name="google-site-verification" content="${gv}">` : ''}
-<script type="application/ld+json" nonce="${nonce}">${structuredData(origin)}</script>
+<script type="application/ld+json" nonce="${nonce}">${t ? landingStructuredData(t, origin) : structuredData(origin)}</script>
 <link rel="preload" href="/fonts/secular-one-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/ibm-plex-sans-hebrew-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style nonce="${nonce}">
@@ -125,6 +136,17 @@ p{margin:0}
 .hero .wrap{display:grid;grid-template-columns:1.02fr 1fr;gap:56px;align-items:center}
 .hero h1{font-size:clamp(46px,6.6vw,86px);letter-spacing:-.015em}
 .hero h1 .l2{display:block;color:var(--teal)}
+.hero.topic h1{font-size:clamp(34px,4.4vw,56px);line-height:1.15}
+.hero .crumbs{font-size:14px;color:rgba(255,255,255,.6);margin:18px 0 10px}
+.hero .crumbs a{color:rgba(255,255,255,.8);text-decoration:none}
+.topic-body{padding-bottom:0}
+.topic-body .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.tblock{background:#fff;border:1px solid var(--line,#DCE4EE);border-radius:20px;padding:26px 26px 18px}
+.tblock h2{font-size:clamp(22px,2.6vw,28px);margin-bottom:10px}
+.tblock p{margin:0 0 10px;color:#34465f}
+.tblock ul{margin:6px 0 10px;padding:0;list-style:none;display:grid;gap:8px}
+.tblock li{position:relative;padding-inline-start:26px;color:#34465f}
+.tblock li::before{content:"";position:absolute;inset-inline-start:2px;top:.55em;width:12px;height:7px;border-left:2px solid #0B8A7E;border-bottom:2px solid #0B8A7E;transform:rotate(-45deg)}
 .hero .lead{color:rgba(255,255,255,.72);margin-top:22px}
 .hero .ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:34px}
 .hero .fine{margin-top:18px;font-size:14px;color:rgba(255,255,255,.55)}
@@ -387,13 +409,15 @@ ${installPromptCss()}
 </header>
 
 <main>
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero${t ? ' topic' : ''}" aria-labelledby="hero-title">
   <div class="dots" aria-hidden="true"></div>
   <div class="wrap">
     <div>
       <div class="chips"><span class="chip"><i class="live" aria-hidden="true"></i>עובד בענן, גם כשהטלפון כבוי</span><span class="chip">WhatsApp + Telegram</span></div>
-      <h1 id="hero-title">הודעה אחת.<span class="l2">כל הקבוצות.</span></h1>
-      <p class="lead">כותבים פעם אחת בקבוצת שליטה ב‑WhatsApp, ו‑Groupush מפיצה לכל קבוצות ה‑WhatsApp וה‑Telegram שלכם. טעות כתיב? עורכים פעם אחת, וכל העותקים מתעדכנים.</p>
+${t ? `      <nav class="crumbs" aria-label="מיקום"><a href="/">Groupush</a> › ${escHtml(t.h1)}</nav>
+      <h1 id="hero-title">${escHtml(t.h1)}</h1>
+      <p class="lead">${escHtml(t.intro)}</p>` : `      <h1 id="hero-title">הודעה אחת.<span class="l2">כל הקבוצות.</span></h1>
+      <p class="lead">כותבים פעם אחת בקבוצת שליטה ב‑WhatsApp, ו‑Groupush מפיצה לכל קבוצות ה‑WhatsApp וה‑Telegram שלכם. טעות כתיב? עורכים פעם אחת, וכל העותקים מתעדכנים.</p>`}
       <div class="ctas">
         <a class="btn btn-primary" href="/app#signup">התחילו עכשיו</a>
         <a class="btn btn-quiet" href="#how">איך זה עובד</a>
@@ -417,7 +441,12 @@ ${installPromptCss()}
 
 <div class="ticker" aria-hidden="true"><div class="track"><span>הודעה אחת לכל הקבוצות</span><span>עריכה מסונכרנת</span><span>מחיקה לכולם</span><span>תזמון לשעה מדויקת</span><span>הלוגו שלכם על תמונות וסרטונים</span><span>דיווח בקבוצת השליטה</span><span>WhatsApp וגם Telegram</span><span>כמה קראו כל הודעה</span><span>הודעה אחת לכל הקבוצות</span><span>עריכה מסונכרנת</span><span>מחיקה לכולם</span><span>תזמון לשעה מדויקת</span><span>הלוגו שלכם על תמונות וסרטונים</span><span>דיווח בקבוצת השליטה</span><span>WhatsApp וגם Telegram</span><span>כמה קראו כל הודעה</span></div></div>
 
-<section id="how" aria-labelledby="how-title">
+${t ? `<section class="topic-body" aria-label="${escHtml(t.h1)}">
+  <div class="wrap">
+${t.sections.map((x) => `    <div class="tblock"><h2>${escHtml(x.h2)}</h2>${x.body.map((b) => `<p>${escHtml(b)}</p>`).join('')}${x.list ? `<ul>${x.list.map((l) => `<li>${escHtml(l)}</li>`).join('')}</ul>` : ''}</div>`).join('\n')}
+  </div>
+</section>
+` : ''}<section id="how" aria-labelledby="how-title">
   <div class="wrap">
     <div class="sec-head">
       <h2 id="how-title">שלושה צעדים, ואתם מפיצים</h2>
@@ -552,6 +581,7 @@ ${CLIENTS.map((c) => `      <li class="client">${c.logo ? `<img src="${c.logo}" 
   <div class="wrap">
     <div class="sec-head"><h2 id="faq-title">שאלות שחוזרות</h2></div>
     <div class="faq" id="faq">
+${t ? t.faq.map(([q, a]) => `      <details><summary>${escHtml(q)}</summary><p>${escHtml(a)}</p></details>`).join('\n') : ''}
 ${FAQ.map(([q, a]) => `      <details><summary>${q}</summary><p>${a}</p></details>`).join('\n')}
       <details><summary>צריך להשאיר את הטלפון פתוח?</summary><p>לא. אחרי סריקת קוד ה‑QR, Groupush עובדת בענן גם כשהטלפון כבוי או רחוק. המספר צריך להישאר מחובר ל‑WhatsApp.</p></details>
       <details><summary>מה קורה אם אחת הקבוצות לא קיבלה את ההודעה?</summary><p>Groupush מנסה שוב רק בקבוצות שנכשלו, אחרי 30 שניות, 2 דקות ו‑5 דקות. אם לא ידוע אם ההודעה הגיעה, היא לא תישלח שוב לבד, כדי שלא תופיע פעמיים.</p></details>
@@ -565,7 +595,7 @@ ${FAQ.map(([q, a]) => `      <details><summary>${q}</summary><p>${a}</p></detail
 <nav class="topics" aria-label="מדריכים">
   <div class="wrap">
     <h2>מה אפשר לעשות עם Groupush</h2>
-    <ul>${LANDING_PAGES.map((p) => `<li><a href="/${p.slug}">${p.h1}</a></li>`).join('')}</ul>
+    <ul>${(t ? [{ slug: '', h1: 'דף הבית' }, ...LANDING_PAGES.filter((p) => p.slug !== t.slug)] : LANDING_PAGES).map((p) => `<li><a href="/${p.slug}">${p.h1}</a></li>`).join('')}</ul>
   </div>
 </nav>
 
